@@ -1,4 +1,4 @@
-﻿# TCGA-LAML Integrative Multi-Omics Analysis Pipeline
+# TCGA-LAML Integrative Multi-Omics Analysis Pipeline
 
 
 
@@ -165,6 +165,10 @@ After filtering, 30,915 genes were retained, corresponding to approximately 50.9
 
 ### Distribution of detected genes
 
+![Distribution of detected genes](docs/figures/detected_genes_distribution.png)
+
+![Detected genes per sample](docs/figures/detected_genes_boxplot.png)
+
 The following figures illustrate sample-level gene detection and its distribution across the cohort.
 
 
@@ -200,9 +204,13 @@ The estimated median overall survival was approximately 19 months.
 
 ### Kaplan–Meier overall survival
 
+![Kaplan-Meier overall survival curve](docs/figures/kaplan_meier_overall_survival.png)
+
 
 
 ### Survival time distribution
+
+![Distribution of overall survival time](docs/figures/survival_time_distribution.png)
 
 
 
@@ -225,6 +233,8 @@ Among 138 patients with available risk information:
 Two patients had missing cytogenetic risk information.
 
 ### Survival by cytogenetic risk
+
+![Kaplan-Meier survival by cytogenetic risk](docs/figures/kaplan_meier_by_cytogenetic_risk.png)
 
 Kaplan–Meier analysis demonstrated differences in survival among the three risk groups.
 
@@ -274,6 +284,8 @@ The consistency of these findings supports the robustness of the observed clinic
 
 ### Age-related hazard pattern
 
+![Age spline hazard curve](docs/figures/age_spline_hazard_curve.png)
+
 
 
 A spline-based age model did not provide significant evidence of nonlinearity compared with a linear age effect (likelihood-ratio test p = 0.331).
@@ -310,6 +322,24 @@ Among the 50 adjusted candidate-gene models:
 The median absolute difference in hazard-ratio estimates between the primary and sensitivity analyses was approximately 0.0385.
 
 ### Representative gene-level Kaplan–Meier analyses
+
+![BATF survival analysis](docs/figures/km_gene_BATF.png)
+
+![UTF1 survival analysis](docs/figures/km_gene_UTF1.png)
+
+![CBR1 survival analysis](docs/figures/km_gene_CBR1.png)
+
+![CENPC survival analysis](docs/figures/km_gene_CENPC.png)
+
+![SOCS1 survival analysis](docs/figures/km_gene_SOCS1.png)
+
+![TAGLN2 survival analysis](docs/figures/km_gene_TAGLN2.png)
+
+![CCND3 survival analysis](docs/figures/km_gene_CCND3.png)
+
+![THEMIS3P survival analysis](docs/figures/km_gene_THEMIS3P.png)
+
+![SNORA73 survival analysis](docs/figures/km_gene_SNORA73.png)
 
 The following figures illustrate representative candidate genes from the survival analysis.
 
@@ -409,13 +439,19 @@ The first two components captured approximately one quarter of the total methyla
 
 ### PCA scree plot
 
+![Methylation PCA scree plot](docs/figures/methylation_pca_scree.png)
+
 
 
 ### Patient distribution in methylation PCA space
 
+![Methylation PCA scatter plot](docs/figures/methylation_pca_scatter.png)
+
 
 
 ### Methylation PCA by cytogenetic risk
+
+![Methylation PCA colored by cytogenetic risk](docs/figures/methylation_pca_by_risk.png)
 
 
 
@@ -436,9 +472,13 @@ Key observations included:
 
 ### PC1 and age
 
+![Methylation PC1 versus age](docs/figures/methylation_pc1_vs_age.png)
+
 
 
 ### PC2, age, and cytogenetic risk
+
+![Methylation PC2 versus age by cytogenetic risk](docs/figures/methylation_pc2_vs_age_by_risk.png)
 
 
 
@@ -463,9 +503,13 @@ Gene-wise z-score standardization was applied before PCA.
 
 ### RNA-seq PCA scree plot
 
+![RNA-seq PCA scree plot](docs/figures/rna_pca_common_cohort_scree.png)
+
 
 
 ### RNA-seq patient distribution
+
+![RNA-seq PCA scatter plot](docs/figures/rna_pca_common_cohort_scatter.png)
 
 
 
@@ -490,9 +534,13 @@ In the initial unadjusted analysis:
 
 ### Pearson correlation heatmap
 
+![Integrated Pearson correlation heatmap](docs/figures/integrated_pearson_correlation_heatmap.png)
+
 
 
 ### Spearman correlation heatmap
+
+![Integrated Spearman correlation heatmap](docs/figures/integrated_spearman_correlation_heatmap.png)
 
 
 
