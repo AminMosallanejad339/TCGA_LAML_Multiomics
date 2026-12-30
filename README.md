@@ -1,500 +1,605 @@
 ﻿# TCGA-LAML Integrative Multi-Omics Analysis Pipeline
 
-An end-to-end computational biology pipeline integrating RNA sequencing, DNA methylation, and clinical survival data from The Cancer Genome Atlas Acute Myeloid Leukemia (TCGA-LAML) cohort.
 
-**Repository:** [GitHub — TCGA_LAML_Multiomics](https://github.com/AminMosallanejad339/TCGA_LAML_Multiomics)
+
+
+
+An end-to-end computational biology project integrating RNA-seq expression, DNA methylation, clinical survival, and cytogenetic risk data from The Cancer Genome Atlas (TCGA) acute myeloid leukemia (LAML) cohort.
+
+The project combines quality control, survival modeling, gene-level screening, dimensionality reduction, cross-omics correlation analysis, covariate adjustment, and bootstrap robustness assessment. It also includes an interactive Streamlit dashboard for exploring the analytical results.
+
+**Repository:** [GitHub – TCGA-LAML Multi-Omics](https://github.com/AminMosallanejad339/TCGA_LAML_Multiomics)
 **Release:** [v1.0.0](https://github.com/AminMosallanejad339/TCGA_LAML_Multiomics/releases/tag/v1.0.0)
 **DOI:** [10.5281/zenodo.25798508](https://doi.org/10.5281/zenodo.25798508)
 
+## Table of Contents
+
+- [Project Overview](#project-overview)
+- [Key Results](#key-results)
+- [Analytical Workflow](#analytical-workflow)
+- [Data and Cohort](#data-and-cohort)
+- [Analysis and Results](#analysis-and-results)
+  - [RNA-seq Quality Control](#1-rna-seq-quality-control)
+  - [Overall Survival Analysis](#2-overall-survival-analysis)
+  - [Cytogenetic Risk and Survival](#3-cytogenetic-risk-and-survival)
+  - [Survival-Associated Gene Analysis](#4-survival-associated-gene-analysis)
+  - [DNA Methylation Quality Control](#5-dna-methylation-quality-control)
+  - [DNA Methylation PCA](#6-dna-methylation-principal-component-analysis)
+  - [RNA-seq PCA](#7-rna-seq-principal-component-analysis)
+  - [Integrative Multi-Omics Analysis](#8-integrative-multi-omics-analysis)
+  - [Bootstrap Robustness Assessment](#9-bootstrap-robustness-assessment)
+- [Interactive Dashboard](#interactive-dashboard)
+- [Repository Structure](#repository-structure)
+- [Installation](#installation)
+- [Running Tests](#running-tests)
+- [Reproducibility and Statistical Considerations](#reproducibility-and-statistical-considerations)
+- [Limitations](#limitations)
+- [Technologies](#technologies)
+- [Citation](#citation)
+- [License](#license)
+
 ## Project Overview
 
-This project implements a reproducible multi-omics analysis workflow for TCGA-LAML, combining transcriptomic, epigenomic, and clinical information to investigate molecular variation and its relationship with patient survival.
+Acute myeloid leukemia (AML) is a biologically heterogeneous hematological malignancy. Its clinical behavior and outcomes are influenced by molecular alterations, gene-expression patterns, epigenetic regulation, and patient-level clinical characteristics.
 
-The pipeline covers:
+This project investigates the relationship between transcriptomic, epigenetic, and clinical information in the TCGA-LAML cohort.
 
-- RNA-seq data acquisition, validation, and quality control.
-- Clinical data harmonization and overall survival analysis.
-- Cytogenetic risk group comparisons.
-- Gene-level survival association screening.
-- DNA methylation quality control and dimensionality reduction.
-- RNA-seq principal component analysis.
-- Cross-omics correlation analysis.
-- Covariate-adjusted statistical association testing.
-- Bootstrap assessment of internal robustness.
-- Automated validation tests.
-- An interactive Streamlit dashboard.
+The main objectives are:
 
-The project emphasizes reproducibility, statistical transparency, and explicit documentation of analytical limitations.
+1. Perform quality control and preprocessing of RNA-seq expression data.
+2. Characterize overall survival and evaluate clinical risk factors.
+3. Identify genes associated with patient survival.
+4. Assess DNA methylation quality and dimensional structure.
+5. Explore transcriptomic and methylation variation using principal component analysis (PCA).
+6. Quantify cross-omics relationships using Pearson and Spearman correlations.
+7. Evaluate whether cross-omics associations remain after adjustment for age and cytogenetic risk.
+8. Assess the internal robustness of adjusted associations using bootstrap resampling.
+9. Provide an interactive dashboard for exploring the results.
 
-> **Research scope:** This is an exploratory computational research project. Identified associations are not clinically validated biomarkers and should not be used for patient-level clinical decisions.
+The analysis is exploratory and computational. The identified associations should not be interpreted as clinically validated biomarkers.
 
-## Key Results at a Glance
+## Key Results
 
-| Analysis                                     | Main result  |
-| -------------------------------------------- | ------------ |
-| RNA-seq samples                              | 151          |
-| Matched DNA methylation samples              | 137          |
-| Patients with valid overall survival         | 140          |
-| Death events                                 | 87           |
-| Censored observations                        | 53           |
-| Filtered RNA-seq genes for survival analysis | 31,216       |
-| Retained DNA methylation probes              | 405,572      |
-| Age- and risk-adjusted cross-omics analysis  | 135 patients |
-| Cross-omics component pairs passing FDR      | 22 / 100     |
-| Bootstrap iterations                         | 1,000        |
-| Automated tests                              | 11 passed    |
+| Analysis                      | Main result                                                  |
+| ----------------------------- | ------------------------------------------------------------ |
+| RNA-seq cohort                | 151 samples passed initial QC                                |
+| RNA-seq expression filtering  | 30,915 genes retained                                        |
+| Survival cohort               | 140 patients with valid overall survival information         |
+| Overall survival events       | 87 deaths and 53 censored observations                       |
+| Median overall survival       | 577 days                                                     |
+| Cytogenetic risk              | Significant survival differences across risk groups          |
+| Gene survival screening       | 31,216 genes screened                                        |
+| Gene screening results        | 874 genes with FDR < 0.05                                    |
+| DNA methylation               | 405,572 probes retained after filtering                      |
+| Methylation PCA               | First two PCs explained 25.54% of variance                   |
+| RNA-seq PCA                   | First two PCs explained 23.25% of variance                   |
+| Adjusted cross-omics analysis | 22 of 100 PC-pair associations remained significant          |
+| Bootstrap assessment          | All 22 adjusted associations had 95% confidence intervals excluding zero |
+
+These results provide an overview of the main analytical findings. Detailed methods and interpretations are presented below.
 
 ## Analytical Workflow
 
+The project follows a multi-stage workflow from data quality control to integrated statistical analysis.
+
 ```
 flowchart TD
-    A["TCGA-LAML data from GDC"] --> B["Data acquisition and validation"]
-    B --> C["RNA-seq quality control"]
-    B --> D["Clinical data harmonization"]
-    B --> E["DNA methylation quality control"]
+    A["TCGA-LAML Data"] --> B["RNA-seq Expression"]
+    A --> C["DNA Methylation"]
+    A --> D["Clinical and Survival Data"]
 
-    C --> F["Gene expression and survival analysis"]
-    D --> F
+    B --> E["RNA-seq Quality Control"]
+    E --> F["Expression Filtering"]
+    F --> G["RNA-seq PCA"]
 
-    C --> G["RNA-seq PCA"]
-    E --> H["Methylation PCA"]
+    C --> H["Methylation Quality Control"]
+    H --> I["Probe Filtering"]
+    I --> J["Methylation PCA"]
 
-    G --> I["Cross-omics integration"]
-    H --> I
+    D --> K["Clinical Data Processing"]
+    K --> L["Kaplan-Meier and Cox Models"]
 
-    I --> J["Covariate-adjusted correlations"]
-    J --> K["FDR correction"]
-    K --> L["Bootstrap robustness assessment"]
-
-    F --> M["Statistical results and figures"]
+    F --> M["Gene-Level Survival Screening"]
     L --> M
 
-    M --> N["Interactive Streamlit dashboard"]
+    G --> N["Cross-Omics Integration"]
+    J --> N
+    K --> N
+
+    N --> O["Covariate-Adjusted Correlations"]
+    O --> P["Bootstrap Robustness Assessment"]
+
+    M --> Q["Results and Figures"]
+    P --> Q
+    Q --> R["Interactive Dashboard"]
 ```
 
-# Data and Cohort
+## Data and Cohort
 
-Data were obtained from the [NCI Genomic Data Commons (GDC)](https://portal.gdc.cancer.gov/) TCGA-LAML project.
+The study uses molecular and clinical data from the TCGA-LAML project.
 
-| Data type        | Cohort size          | Processing                                                |
-| ---------------- | -------------------- | --------------------------------------------------------- |
-| RNA-seq          | 151 samples          | STAR Counts validation, expression QC and filtering       |
-| DNA methylation  | 137 matched patients | 450K platform selection, missingness filtering and PCA    |
-| Clinical         | 151 matched patients | Clinical harmonization and survival endpoint construction |
-| Overall survival | 140 patients         | Valid survival endpoint analysis                          |
+The analytical components include:
 
-RNA-seq and clinical records were matched using patient barcodes.
+- RNA-seq gene-expression measurements.
+- DNA methylation beta values.
+- Clinical survival information.
+- Age and cytogenetic risk annotations.
 
-For DNA methylation, the HumanMethylation450 platform was selected when both 27K and 450K data were available for a patient.
+### Cohort overview
 
-The survival cohort included 87 death events and 53 censored observations. Ten patients had zero-day survival observations. These observations were retained in the primary analysis and evaluated separately through sensitivity analysis.
+| Dataset                                   | Number of samples |
+| ----------------------------------------- | ----------------- |
+| RNA-seq quality-control cohort            | 151               |
+| DNA methylation cohort                    | 137               |
+| Valid overall survival cohort             | 140               |
+| Complete-case adjusted multi-omics cohort | 135               |
+
+The sample counts differ across analyses because each molecular dataset and statistical model requires its own available measurements and clinical annotations.
 
 ### Data access and privacy
 
-TCGA data are not included in this repository.
+Raw and processed TCGA data are not included in this public repository.
 
-Researchers should obtain the required data through the [NCI Genomic Data Commons](https://portal.gdc.cancer.gov/), subject to applicable access and data-use policies.
+Users must obtain the appropriate data independently and prepare the local input files according to the project pipeline.
 
-Raw TCGA files, sample-level clinical data, and restricted data are intentionally excluded from the public repository.
+Patient-level clinical records and sample-level molecular data are intentionally excluded from the public GitHub repository.
 
 # Analysis and Results
 
 ## 1. RNA-seq Quality Control
 
-A total of 151 RNA-seq files were downloaded and passed the implemented validation checks.
+RNA-seq quality control was performed to evaluate sample-level expression characteristics and identify genes suitable for downstream analysis.
 
-The initial expression matrix contained 60,660 genes across 151 samples.
+The initial RNA-seq dataset contained 151 samples and 60,660 genes.
 
-An expression filter was applied, retaining genes with TPM ≥ 1 in at least 16 samples.
+Gene filtering was based on an expression threshold of TPM ≥ 1 in at least 16 samples.
+
+After filtering, 30,915 genes were retained, corresponding to approximately 50.98% of the original genes.
 
 ### Main findings
 
-- All 151 RNA-seq files passed the implemented validation checks.
-- The initial expression matrix contained 60,660 genes.
-- A total of 30,915 genes passed the expression filter.
-- Approximately 50.98% of the initial gene set was retained.
-- Mean detected genes per sample: approximately 37,732.
-- Standard deviation of detected genes per sample: approximately 1,536.
+- All 151 RNA-seq samples passed the initial quality-control assessment.
+- The mean number of detected genes per sample was approximately 37,732.
+- The standard deviation was approximately 1,536 genes.
+- Expression filtering substantially reduced the feature space while retaining genes with measurable expression across the cohort.
 
 ### Distribution of detected genes
 
+The following figures illustrate sample-level gene detection and its distribution across the cohort.
 
 
-*Figure 1. Distribution of detected genes across the 151 RNA-seq samples.*
 
 
 
-*Figure 2. Sample-level distribution of detected genes.*
-
-These QC summaries provide an overview of variation in gene detection across the RNA-seq cohort.
+These distributions provide a descriptive assessment of RNA-seq sample quality and variability. Passing initial QC does not eliminate all potential technical or biological confounding.
 
 ## 2. Overall Survival Analysis
 
-Overall survival was evaluated in 140 patients with valid survival endpoints.
+Overall survival (OS) was evaluated using Kaplan–Meier estimation.
 
-The Kaplan–Meier estimator was used to characterize survival probability over time.
+A total of 140 patients had valid survival information:
+
+- 87 death events.
+- 53 censored observations.
+
+Ten observations had zero-day survival times. These observations were retained in the primary analysis and examined separately in sensitivity analyses.
 
 ### Main survival estimates
 
-| Time point | Estimated overall survival |
-| ---------- | -------------------------- |
-| 6 months   | 78.0%                      |
-| 12 months  | 55.6%                      |
-| 24 months  | 43.7%                      |
+| Measure                       | Estimate |
+| ----------------------------- | -------- |
+| Patients                      | 140      |
+| Death events                  | 87       |
+| Censored observations         | 53       |
+| Median overall survival       | 577 days |
+| 6-month survival probability  | 77.96%   |
+| 12-month survival probability | 55.63%   |
+| 24-month survival probability | 43.67%   |
 
-The estimated median overall survival was 577 days, corresponding to approximately 19 months.
+The estimated median overall survival was approximately 19 months.
 
 ### Kaplan–Meier overall survival
 
 
 
-*Figure 3. Kaplan–Meier estimate of overall survival in the TCGA-LAML survival cohort.*
-
 ### Survival time distribution
 
 
 
-*Figure 4. Distribution of observed survival times.*
+The Kaplan–Meier curve describes the survival experience of the cohort, while the survival-time distribution illustrates the observed follow-up pattern.
 
-These results describe survival patterns in the analyzed cohort and should not be interpreted as population-wide clinical estimates.
+These estimates are descriptive and should be interpreted in the context of cohort composition, censoring, and available follow-up.
 
 ## 3. Cytogenetic Risk and Survival
 
-Cytogenetic risk information was available for 138 patients.
+Survival was further evaluated according to cytogenetic risk classification.
 
-| Risk group            | Patients |
-| --------------------- | -------- |
-| Favorable             | 30       |
-| Intermediate / Normal | 77       |
-| Poor                  | 31       |
+Among 138 patients with available risk information:
 
-The Kaplan–Meier comparison indicated differences among cytogenetic risk groups:
+| Cytogenetic risk group | Patients |
+| ---------------------- | -------- |
+| Favorable              | 30       |
+| Intermediate / Normal  | 77       |
+| Poor                   | 31       |
 
-**Log-rank p-value = 0.000543**
+Two patients had missing cytogenetic risk information.
 
 ### Survival by cytogenetic risk
 
+Kaplan–Meier analysis demonstrated differences in survival among the three risk groups.
+
+The overall log-rank test was statistically significant:
+
+**Log-rank p = 0.000543**
+
+Estimated median survival:
+
+| Risk group            | Median survival |
+| --------------------- | --------------- |
+| Favorable             | Not reached     |
+| Intermediate / Normal | 489 days        |
+| Poor                  | 274 days        |
+
+The favorable-risk group did not reach its estimated median survival during the available follow-up.
 
 
-*Figure 5. Overall survival stratified by cytogenetic risk group.*
 
 ### Age-adjusted Cox proportional hazards model
 
-Using the favorable-risk group as the reference:
+A multivariable Cox proportional hazards model was fitted to evaluate cytogenetic risk while adjusting for age.
 
-| Risk group            | Adjusted HR | 95% CI    | p-value  |
-| --------------------- | ----------- | --------- | -------- |
-| Intermediate / Normal | 2.60        | 1.30–5.19 | 0.006773 |
-| Poor                  | 3.00        | 1.38–6.52 | 0.005539 |
+The favorable-risk group was used as the reference category.
 
-Age was also associated with overall survival:
+| Variable                           | Hazard ratio | 95% CI      | p-value  |
+| ---------------------------------- | ------------ | ----------- | -------- |
+| Intermediate / Normal vs Favorable | 2.60         | 1.30–5.19   | 0.006773 |
+| Poor vs Favorable                  | 3.00         | 1.38–6.52   | 0.005539 |
+| Age per 10 years                   | 1.442        | 1.234–1.687 | 0.000004 |
 
-- HR per 10-year increase: 1.442
-- 95% CI: 1.234–1.687
-- p-value: 0.000004
+Both intermediate and poor cytogenetic risk groups showed higher estimated hazards compared with the favorable-risk group after age adjustment.
 
-Sensitivity analysis excluding zero-day survival observations showed consistent risk-group associations.
+Age was also significantly associated with overall survival.
 
-The results support an association between cytogenetic risk classification and overall survival within this cohort.
+### Sensitivity analysis
+
+To assess the influence of zero-day survival observations, the Cox model was repeated after excluding those observations.
+
+The main associations remained:
+
+- Intermediate / Normal risk: HR = 2.88, p = 0.004195.
+- Poor risk: HR = 2.83, p = 0.014629.
+- Age per 10 years: HR = 1.388, p = 0.000058.
+
+The consistency of these findings supports the robustness of the observed clinical associations to this particular sensitivity analysis.
 
 ### Age-related hazard pattern
 
 
 
-*Figure 6. Age-related hazard curve from the survival modeling analysis.*
+A spline-based age model did not provide significant evidence of nonlinearity compared with a linear age effect (likelihood-ratio test p = 0.331).
 
-The spline-based assessment did not provide significant evidence that a nonlinear age effect was preferable to a linear age term (likelihood-ratio test p = 0.331).
+The linear age specification was therefore retained for the primary adjusted model.
 
 ## 4. Survival-Associated Gene Analysis
 
-Gene-level survival screening was conducted using 31,216 filtered genes in the 140-patient survival cohort.
+Gene-level survival screening was performed to identify transcriptomic features associated with overall survival.
 
-The analysis included univariable Cox screening followed by more detailed evaluation of selected candidate genes.
+A total of 31,216 genes were evaluated using univariable Cox score tests.
 
 ### Screening results
 
-- 31,216 genes were evaluated in the initial screening.
-- 874 genes passed the FDR threshold of 0.05.
-- The top 50 candidate genes were refitted using Cox proportional hazards models.
-- Age- and cytogenetic-risk-adjusted models were evaluated.
-- 46 of the 50 selected genes remained significant in both the primary and zero-day-exclusion sensitivity analyses.
-- All 50 selected genes retained the same direction of association across the two analyses.
+| Measure                       | Result |
+| ----------------------------- | ------ |
+| Genes screened                | 31,216 |
+| Genes with FDR < 0.05         | 874    |
+| Genes with FDR < 0.10         | 2,252  |
+| Top candidate models refitted | 50     |
+| Adjusted models converged     | 50     |
 
-These findings identify candidate genes whose expression was associated with survival in the analyzed cohort.
+The top candidate genes were subsequently evaluated using adjusted Cox models incorporating age and cytogenetic risk.
+
+### Adjusted candidate-gene analysis
+
+Among the 50 adjusted candidate-gene models:
+
+- 47 were significant at FDR < 0.05 in the primary analysis.
+- 46 remained significant after excluding zero-day survival observations.
+- 46 genes were significant in both analyses.
+- All 50 genes retained the same estimated direction of association across the two analyses.
+
+The median absolute difference in hazard-ratio estimates between the primary and sensitivity analyses was approximately 0.0385.
 
 ### Representative gene-level Kaplan–Meier analyses
 
-The following plots illustrate selected genes from the candidate survival analysis.
-
-**BATF**
+The following figures illustrate representative candidate genes from the survival analysis.
 
 
 
-**UTF1**
 
 
 
-**CBR1**
 
 
 
-**CENPC**
 
 
 
-**SOCS1**
 
 
 
-**TAGLN2**
 
-
-
-**CCND3**
-
-
-
-**THEMIS3P**
-
-
-
-**SNORA73**
 
 
 
 ### Interpretation
 
-The candidate gene results provide a basis for further investigation of transcriptomic variation associated with survival.
+The candidate-gene analysis identified multiple transcriptomic features associated with survival.
 
-However, candidate selection and evaluation were performed within the same cohort. This can lead to optimistic estimates of association strength and statistical significance.
+Examples of adjusted associations included:
 
-The results are therefore exploratory and require independent validation in external AML cohorts before any clinical interpretation.
+| Gene     | Approximate adjusted HR |
+| -------- | ----------------------- |
+| BATF     | 1.83                    |
+| UTF1     | 1.50                    |
+| CBR1     | 1.93                    |
+| CENPC    | 0.579                   |
+| SOCS1    | 1.71                    |
+| TAGLN2   | 1.74                    |
+| CCND3    | 1.67                    |
+| THEMIS3P | 1.56                    |
+| SNORA73  | 0.645                   |
+
+Hazard ratios above 1 indicate higher estimated hazard with increasing expression under the fitted model; hazard ratios below 1 indicate lower estimated hazard.
+
+The gene-level findings are exploratory. Candidate selection and evaluation were performed within the same cohort, so the results do not constitute independent validation. The Kaplan–Meier plots are descriptive visualizations and do not establish clinical utility.
 
 ## 5. DNA Methylation Quality Control
 
-The DNA methylation dataset contained 137 matched patients and 482,421 probes per sample before filtering.
+DNA methylation beta values were analyzed to evaluate probe-level missingness, sample-level quality, and suitability for downstream dimensionality reduction.
 
-Initial sample-level missingness averaged approximately 13.82%.
+The initial methylation dataset contained:
 
-Probe-level missingness filtering was applied to improve data completeness.
+- 137 patients.
+- 482,421 probes per sample.
+- Approximately 66.1 million probe-level measurements.
 
-### Filtering results
+### Initial quality assessment
 
-| Metric                       | Result              |
-| ---------------------------- | ------------------- |
-| Initial probes               | 482,421             |
-| Retained probes              | 405,572             |
-| Percentage retained          | 84.07%              |
-| Measurements after filtering | 55,563,364          |
-| Remaining missingness        | Approximately 0.11% |
+The mean missing-value rate per sample was approximately 13.82%.
+
+Sample-level missingness ranged from approximately 13.28% to 19.27%.
+
+No invalid beta values or duplicate probe identifiers were detected during the initial checks.
+
+### Probe filtering
+
+Probes with more than 5% missing values were excluded.
+
+| Measure                            | Result              |
+| ---------------------------------- | ------------------- |
+| Initial probes                     | 482,421             |
+| Retained probes                    | 405,572             |
+| Retained proportion                | 84.07%              |
+| Filtered measurements              | 55,563,364          |
+| Missing values after filtering     | 60,951              |
+| Missing proportion after filtering | Approximately 0.11% |
 
 The filtered beta-value matrix contained 405,572 probes across 137 patients.
 
-Median imputation was used for PCA only. The original filtered methylation matrix was not overwritten.
+The observed beta values ranged from approximately 0.00385 to 0.99641.
 
-## 6. DNA Methylation PCA
+The filtering step substantially reduced missingness while retaining most probes.
 
-Principal component analysis was performed to characterize major sources of variation in DNA methylation profiles.
+## 6. DNA Methylation Principal Component Analysis
+
+Principal component analysis was applied to the filtered methylation matrix to investigate major sources of variation across patients.
+
+Median imputation was used for PCA computation only. The original filtered methylation matrix was not overwritten.
 
 ### Explained variance
 
-| Component | Explained variance |
-| --------- | ------------------ |
-| PC1       | 16.39%             |
-| PC2       | 9.15%              |
-| PC1 + PC2 | 25.54%             |
-| PC1–PC10  | 47.87%             |
+| Component    | Explained variance |
+| ------------ | ------------------ |
+| PC1          | 16.39%             |
+| PC2          | 9.15%              |
+| PC1 + PC2    | 25.54%             |
+| First 10 PCs | 47.87%             |
+
+The first two components captured approximately one quarter of the total methylation variance.
 
 ### PCA scree plot
 
 
 
-*Figure 7. Explained variance across DNA methylation principal components.*
-
-### Sample distribution
+### Patient distribution in methylation PCA space
 
 
 
-*Figure 8. Sample distribution in the first two DNA methylation principal components.*
-
-### PCA by cytogenetic risk
+### Methylation PCA by cytogenetic risk
 
 
 
-*Figure 9. DNA methylation PCA scores stratified by cytogenetic risk.*
+The PCA plots provide an overview of global methylation variation and the distribution of patients according to cytogenetic risk.
+
+Visual separation in PCA space should not be interpreted as evidence of statistically independent molecular subtypes.
 
 ### Associations with clinical variables
 
-Methylation PC2 showed an association with age:
+Several exploratory associations were evaluated between methylation principal components and clinical variables.
 
-- Spearman rho = 0.373
-- FDR = 2.9 × 10⁻⁵
+Key observations included:
 
-An unadjusted association between PC2 and cytogenetic risk was attenuated after age adjustment.
-
-The adjusted overall association with risk was not statistically significant at the conventional 0.05 threshold (p = 0.0699).
+- Methylation PC2 was positively associated with age (Spearman rho = 0.373, FDR = 2.9 × 10⁻⁵).
+- PC2 showed an unadjusted association with cytogenetic risk (FDR = 0.0221).
+- The overall PC2 risk association attenuated after age adjustment (p = 0.0699).
+- PC1 showed a modest negative correlation with overall survival time (Spearman rho = -0.201, FDR = 0.0375), although event-group differences were not statistically significant.
 
 ### PC1 and age
 
 
 
-*Figure 10. Relationship between methylation PC1 and patient age.*
-
 ### PC2, age, and cytogenetic risk
 
 
 
-*Figure 11. Relationship between methylation PC2 and age, stratified by cytogenetic risk.*
+These findings suggest that age is an important clinical correlate of methylation variation in this cohort. Some unadjusted associations with cytogenetic risk were attenuated after accounting for age.
 
-Overall, the PCA results indicate substantial inter-patient variation in methylation profiles, with age associated with one of the major components.
+## 7. RNA-seq Principal Component Analysis
 
-## 7. RNA-seq PCA
+RNA-seq PCA was performed in the common multi-omics cohort to enable comparison with methylation-derived principal components.
 
-RNA-seq PCA was performed using the same 137-patient matched cohort used for multi-omics integration.
+The analysis included 137 patients and 31,216 genes.
 
-The analysis included 31,216 genes and gene-wise z-score standardization.
+Gene-wise z-score standardization was applied before PCA.
 
 ### Explained variance
 
-| Component | Explained variance |
-| --------- | ------------------ |
-| PC1       | 15.03%             |
-| PC2       | 8.22%              |
-| PC1 + PC2 | 23.25%             |
-| PC1–PC10  | 50.78%             |
+| Measure      | Explained variance |
+| ------------ | ------------------ |
+| PC1          | 15.03%             |
+| PC2          | 8.22%              |
+| PC1 + PC2    | 23.25%             |
+| First 10 PCs | 50.78%             |
 
 ### RNA-seq PCA scree plot
 
 
 
-*Figure 12. Explained variance across RNA-seq principal components.*
-
-### RNA-seq sample distribution
+### RNA-seq patient distribution
 
 
 
-*Figure 13. RNA-seq sample distribution in the first two principal components.*
+The first two RNA-seq principal components captured approximately 23.25% of total transcriptomic variance.
 
-Using the same matched patient cohort for both molecular modalities provides a consistent basis for cross-omics comparison.
+Using the same patient cohort for RNA-seq and methylation PCA reduces sample-composition differences in the subsequent cross-omics analysis.
 
 ## 8. Integrative Multi-Omics Analysis
 
-RNA-seq and DNA methylation PCA scores were integrated across 137 matched patients.
+To investigate relationships between transcriptomic and epigenetic variation, RNA-seq and methylation principal components were integrated.
 
-The analysis evaluated associations among the first ten principal components from each omics layer, resulting in 100 RNA–methylation component pairs.
-
-Pearson and Spearman correlation analyses were initially performed, followed by covariate-adjusted partial correlation analysis.
+The analysis considered pairwise associations between the first ten RNA-seq PCs and the first ten methylation PCs, resulting in 100 cross-omics comparisons.
 
 ### Initial correlation screening
 
-Among the 100 component pairs:
+Pearson and Spearman correlation analyses were performed to assess linear and rank-based associations.
 
-- 28 Pearson correlations passed FDR correction.
-- 27 Spearman correlations passed FDR correction.
+In the initial unadjusted analysis:
+
+- 28 of 100 Pearson correlations were significant after FDR correction.
+- 27 of 100 Spearman correlations were significant after FDR correction.
 
 ### Pearson correlation heatmap
 
 
 
-*Figure 14. Pearson correlation structure between RNA-seq and DNA methylation principal components.*
-
 ### Spearman correlation heatmap
 
 
 
-*Figure 15. Spearman correlation structure between RNA-seq and DNA methylation principal components.*
+The heatmaps summarize the relationships between transcriptomic and methylation principal components.
 
 ### Covariate-adjusted analysis
 
-After adjustment for age and cytogenetic risk, using 135 complete cases:
+To account for potential clinical confounding, partial correlations were calculated after adjustment for:
 
-**22 of 100 RNA–methylation component pairs passed FDR correction.**
+- Patient age.
+- Cytogenetic risk.
 
-The strongest adjusted associations included:
+The complete-case adjusted analysis included 135 patients.
 
-| RNA component | Methylation component | Partial correlation | FDR         |
-| ------------- | --------------------- | ------------------- | ----------- |
-| PC6           | PC6                   | -0.532              | 5.44 × 10⁻⁹ |
-| PC9           | PC9                   | +0.448              | 3.63 × 10⁻⁶ |
-| PC7           | PC4                   | -0.367              | 2.46 × 10⁻⁴ |
+### Main adjusted findings
 
-The strongest association was observed between RNA-seq PC6 and methylation PC6.
+Out of 100 RNA-seq–methylation PC-pair comparisons:
 
-Its adjusted partial correlation was approximately -0.532, with an FDR-adjusted p-value of approximately 5.44 × 10⁻⁹.
+**22 associations remained significant after FDR correction.**
+
+Representative associations included:
+
+| RNA-seq PC | Methylation PC | Partial correlation | FDR         |
+| ---------- | -------------- | ------------------- | ----------- |
+| PC6        | PC6            | -0.532              | 5.44 × 10⁻⁹ |
+| PC9        | PC9            | 0.448               | 3.63 × 10⁻⁶ |
+| PC7        | PC4            | -0.367              | 2.46 × 10⁻⁴ |
+
+The strongest adjusted association was observed between RNA-seq PC6 and methylation PC6.
+
+Its estimated partial correlation was approximately -0.532, indicating an inverse relationship after adjustment for age and cytogenetic risk.
 
 ### Interpretation
 
-The results indicate that selected transcriptomic and methylation variation patterns were statistically associated after adjustment for age and cytogenetic risk.
+The persistence of 22 significant associations after covariate adjustment suggests that some transcriptomic and epigenetic variation is correlated beyond the measured effects of age and cytogenetic risk.
 
-Principal component directions are mathematically arbitrary. Therefore, the sign of a component correlation should be interpreted alongside the corresponding PCA loadings rather than as an inherently positive or negative biological effect.
+However, these results do not establish causal relationships between gene expression and DNA methylation.
 
-These associations do not establish causal relationships between gene expression and DNA methylation.
+Principal component signs are mathematically arbitrary: reversing the sign of a component reverses the sign of its correlations without changing the underlying PCA solution.
 
 ## 9. Bootstrap Robustness Assessment
 
-Bootstrap resampling was used to evaluate the internal stability of the 22 adjusted cross-omics associations.
+Bootstrap resampling was used to evaluate the internal stability of the covariate-adjusted cross-omics associations.
+
+The analysis included 1,000 bootstrap iterations across the 100 PC-pair comparisons.
 
 ### Bootstrap design
 
-- Number of iterations: 1,000.
-- Number of adjusted significant associations evaluated: 22.
-- Confidence interval: 95%.
-- Assessment: bootstrap confidence intervals and direction consistency.
+The bootstrap assessment evaluated:
+
+- The distribution of adjusted correlation estimates.
+- The 95% bootstrap confidence interval.
+- The consistency of the estimated association direction across resamples.
 
 ### Main findings
 
-- All 22 associations had 95% bootstrap confidence intervals excluding zero.
-- Direction consistency was at least 99.8% for the reported significant associations.
-- The strongest association, RNA PC6–methylation PC6, had a bootstrap 95% confidence interval of approximately -0.638 to -0.397.
-- The bootstrap analysis supported internal stability of the identified associations.
+All 22 associations that were significant in the adjusted analysis had bootstrap 95% confidence intervals excluding zero.
 
-### Workflow
+Their direction consistency was at least 99.8%.
 
-```
-flowchart TD
-    A["137 matched patients"] --> B["Age- and risk-adjusted PCA correlations"]
-    B --> C["100 component pairs"]
-    C --> D["FDR correction"]
-    D --> E["22 significant associations"]
-    E --> F["1,000 bootstrap iterations"]
-    F --> G["Confidence intervals and direction consistency"]
-    G --> H["Internal robustness assessment"]
-```
+For the strongest association (RNA-seq PC6 versus methylation PC6):
 
-Bootstrap resampling evaluates internal robustness within the available cohort. It does not replace validation in an independent patient cohort.
+| Measure                      | Result           |
+| ---------------------------- | ---------------- |
+| Adjusted partial correlation | -0.532           |
+| Bootstrap 95% CI             | -0.638 to -0.397 |
+| Direction consistency        | 100%             |
+| Bootstrap iterations         | 1,000            |
 
-# Interactive Dashboard
+### Interpretation
 
-The project includes a Streamlit dashboard for exploring analytical results through interactive visualizations.
+The bootstrap results support the internal stability of the adjusted cross-omics associations under the resampling procedure.
 
-### Dashboard sections
+Bootstrap stability does not replace validation in an independent patient cohort and does not eliminate potential technical or biological confounding.
 
-1. Project Overview
-2. Survival Analysis
-3. Gene Analysis
-4. RNA-seq PCA
-5. DNA Methylation
-6. Multi-Omics Integration
+## Interactive Dashboard
 
-The dashboard uses Plotly for interactive visualizations.
+An interactive Streamlit dashboard is included to provide an accessible interface for exploring the project results.
+
+The dashboard contains six main sections:
+
+1. **Project Overview** – cohort characteristics and key findings.
+2. **Survival Analysis** – overall survival and clinical risk analyses.
+3. **Gene Analysis** – survival-associated gene results.
+4. **RNA-seq PCA** – transcriptomic dimensionality reduction.
+5. **DNA Methylation** – methylation QC and PCA.
+6. **Multi-Omics Integration** – cross-omics correlation results.
 
 ### Launching the dashboard
 
-After installing dependencies and preparing the required local analysis outputs:
+After installing the project dependencies and preparing the required local data and analytical outputs, run:
 
 ```
 streamlit run app/app.py
 ```
 
-The dashboard depends on locally available analytical output files. These data and output files are intentionally excluded from the public repository.
+The dashboard is designed to work with locally available project outputs. Raw TCGA data are not distributed through this repository.
 
-# Repository Structure
+## Repository Structure
 
 ```
 TCGA_LAML_Multiomics/
 │
 ├── app/
 │   └── app.py
+│
+├── config/
 │
 ├── data/
 │   ├── raw/
@@ -505,177 +610,178 @@ TCGA_LAML_Multiomics/
 │   ├── TCGA-LAML Integrated Multi-Omics Analysis.md
 │   └── TCGA-LAML Multi-Omics Analysis Pipeline.md
 │
-├── reports/
-│
 ├── results/
 │   ├── figures/
 │   └── tables/
 │
+├── reports/
+│
 ├── src/
-│   ├── gdc_client.py
-│   ├── validation.py
-│   └── analysis pipeline scripts
+│   └── validation.py
 │
 ├── tests/
 │
 ├── .gitignore
-├── CITATION.cff
 ├── LICENSE
 ├── README.md
 ├── requirements.txt
 └── requirements-lock.txt
 ```
 
-Raw and processed data, local analytical outputs, and other non-public data files are not tracked by Git.
+The `docs/figures/` directory contains the curated figures displayed in this README.
 
-The curated figures displayed in this README are maintained in `docs/figures/`.
+Raw and processed data, local analytical outputs, and other potentially sensitive files are excluded from the public repository.
 
-# Installation
+## Installation
 
-## 1. Clone the repository
+### 1. Clone the repository
 
 ```
 git clone https://github.com/AminMosallanejad339/TCGA_LAML_Multiomics.git
 cd TCGA_LAML_Multiomics
 ```
 
-## 2. Create a virtual environment
+### 2. Create a virtual environment
 
-### Windows PowerShell
+**Windows PowerShell**
 
 ```
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-### Linux / macOS
+**Linux / macOS**
 
 ```
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-## 3. Install dependencies
+### 3. Install dependencies
 
 ```
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-For the pinned environment:
+For a fully pinned environment, use:
 
 ```
 pip install -r requirements-lock.txt
 ```
 
-## 4. Prepare local data
+### 4. Prepare local data
 
-Obtain the required TCGA-LAML data from the GDC portal and prepare the local data and analytical outputs according to the project pipeline.
+Obtain the required TCGA-LAML molecular and clinical datasets from the appropriate data sources.
 
-The public repository does not include raw or processed TCGA data.
+Place the input files in the expected local data directories and prepare the analytical outputs required by the dashboard.
 
-# Running Tests
+Raw and processed patient-level data are not included in this repository.
 
-The project includes automated tests for key analytical validation functions.
+## Running Tests
 
-Run:
+The project includes data-independent tests for core validation functions.
+
+Run the test suite with:
 
 ```
 python -m pytest -q
 ```
 
-Release validation completed with:
+The tests cover validation logic for:
 
-```
-11 passed
-```
+- Survival data.
+- Cytogenetic risk groups.
+- Gene-level Cox results.
+- Gene-level Kaplan–Meier results.
+- PCA sample alignment.
+- Cross-omics correlation results.
+- Bootstrap results.
 
-The tests use synthetic datasets to check analytical function behavior, data structures, and validation rules.
+The tests use synthetic data to validate schemas and analytical invariants. Passing tests should not be interpreted as independent validation of the biological findings.
 
-They do not independently reproduce or validate every result from the TCGA cohort.
+## Reproducibility and Statistical Considerations
 
-# Reproducibility and Statistical Considerations
+Several measures were implemented to improve analytical transparency and reproducibility:
 
-The pipeline incorporates several practices intended to improve analytical transparency:
+- Explicit sample matching across molecular and clinical datasets.
+- Quality-control checks before downstream analysis.
+- Documented expression and methylation filtering criteria.
+- False discovery rate correction for multiple comparisons.
+- Multivariable Cox models with clinical covariates.
+- Sensitivity analysis excluding zero-day survival observations.
+- Bootstrap resampling for internal robustness assessment.
+- Data-independent validation tests.
+- Separation of public documentation and figures from local patient-level data.
 
-- Validation of downloaded files and data structures.
-- Explicit matching of patient identifiers across data modalities.
-- Expression filtering and methylation probe missingness filtering.
-- Defined survival endpoints and sensitivity analyses.
-- Cox proportional hazards modeling.
-- Covariate-adjusted cross-omics correlation analysis.
-- Multiple-testing correction using FDR.
-- Bootstrap assessment of internal robustness.
-- Automated tests using synthetic datasets.
+### Statistical interpretation
 
-Important analytical considerations:
+The analyses are observational and exploratory.
 
-- The cohort is observational and the findings are exploratory.
-- Gene screening and candidate evaluation were conducted in the same cohort.
-- Bootstrap resampling is an internal robustness assessment, not external validation.
-- Cell composition and other potential technical or biological confounders may influence molecular measurements.
-- PCA component signs are arbitrary and should be interpreted alongside component loadings.
-- Statistical association does not establish causality.
+Associations identified through correlation, PCA, or survival modeling do not establish causation.
 
-# Limitations
+FDR correction addresses multiple testing within the specified testing procedures but does not eliminate bias arising from cohort selection, model assumptions, or reuse of the same cohort for candidate selection and evaluation.
 
-1. **No independent external validation:** Findings require replication in independent AML cohorts.
-2. **Cohort size:** The matched multi-omics cohort is relatively small for high-dimensional analyses.
-3. **Potential confounding:** Not all relevant clinical, cellular, and technical factors could be accounted for.
-4. **Exploratory gene screening:** Candidate selection and evaluation in the same cohort can lead to optimistic estimates.
-5. **Platform considerations:** DNA methylation measurements are based on the selected 450K platform.
-6. **Clinical interpretation:** The identified associations should not be used for patient-level clinical decisions.
+## Limitations
 
-# Technologies
+Several limitations should be considered when interpreting the findings:
 
-- Python
-- pandas
-- NumPy
-- SciPy
-- scikit-learn
-- statsmodels
-- lifelines
-- Matplotlib
-- Seaborn
-- Plotly
-- Streamlit
-- pytest
-- GDC API
+1. **Cohort size:** The number of patients available for integrated analyses is limited by the overlap of molecular and clinical datasets.
+2. **Exploratory gene screening:** Gene selection and evaluation were conducted within the same cohort. Independent validation is required.
+3. **Potential confounding:** The adjusted cross-omics analysis accounts for age and cytogenetic risk, but other sources of variation, including cellular composition and technical batch effects, may remain.
+4. **PCA interpretation:** Principal components summarize variation and do not directly identify biological mechanisms.
+5. **Survival modeling:** Cox model estimates depend on model assumptions and the available follow-up information.
+6. **Bootstrap validation:** Bootstrap resampling evaluates internal stability but cannot substitute for an independent validation cohort.
+7. **Clinical translation:** No candidate gene or cross-omics association should be considered a clinically validated prognostic biomarker based on this analysis alone.
 
-# Citation
+## Technologies
 
-If you use this project, please cite the archived release:
+The project uses the following tools and libraries:
 
-**Mosallanejad, A. (2026).** *TCGA-LAML Multi-Omics Analysis Pipeline* (v1.0.0). Zenodo.
+- **Python** – primary programming language.
+- **Pandas and NumPy** – data manipulation and numerical computation.
+- **SciPy** – statistical analysis.
+- **Statsmodels** – statistical modeling and multiple-testing correction.
+- **Lifelines** – survival analysis and Cox proportional hazards modeling.
+- **Scikit-learn** – preprocessing and principal component analysis.
+- **Matplotlib and Seaborn** – scientific visualization.
+- **Plotly** – interactive visualizations.
+- **Streamlit** – interactive dashboard.
+- **Pytest** – automated testing.
+- **Git and GitHub** – version control and project hosting.
+- **Zenodo** – research software archiving and DOI assignment.
 
+## Citation
+
+If you use this project in research or other work, please cite the archived release.
+
+**Project:** TCGA-LAML Integrative Multi-Omics Analysis Pipeline
+**Version:** 1.0.0
 **DOI:** [10.5281/zenodo.25798508](https://doi.org/10.5281/zenodo.25798508)
 
 ### BibTeX
 
 ```
-@software{mosallanejad_tcga_laml_multiomics_2026,
+@software{mosallanejad_tcga_laml_multiomics,
   author    = {Mosallanejad, Amin},
-  title     = {TCGA-LAML Multi-Omics Analysis Pipeline},
+  title     = {TCGA-LAML Integrative Multi-Omics Analysis Pipeline},
   version   = {1.0.0},
   year      = {2026},
-  publisher = {Zenodo},
   doi       = {10.5281/zenodo.25798508},
   url       = {https://doi.org/10.5281/zenodo.25798508}
 }
 ```
 
-# License
+## License
 
-This project is distributed under the MIT License. See the [LICENSE](LICENSE) file.
+This project is distributed under the MIT License. See the [LICENSE](LICENSE) file for details.
 
-The MIT License applies to the original code in this repository. It does not change the terms or restrictions governing TCGA datasets or other third-party resources.
+## Acknowledgements
 
-# Acknowledgements
+This project uses data generated by The Cancer Genome Atlas (TCGA) Research Network.
 
-- The Cancer Genome Atlas (TCGA) research network.
-- The National Cancer Institute Genomic Data Commons (GDC).
-- The researchers and institutions contributing to the TCGA-LAML project.
+The author acknowledges the researchers, clinicians, data contributors, and infrastructure teams who made these molecular and clinical datasets available to the scientific community.
 
-**Release:** v1.0.0
-**DOI:** [10.5281/zenodo.25798508](https://doi.org/10.5281/zenodo.25798508)
-**Repository:** [GitHub — TCGA_LAML_Multiomics](https://github.com/AminMosallanejad339/TCGA_LAML_Multiomics)
+**For questions, suggestions, or reproducibility discussions, please use the GitHub repository.**
+
+[Back to top](#tcga-laml-integrative-multi-omics-analysis-pipeline)
