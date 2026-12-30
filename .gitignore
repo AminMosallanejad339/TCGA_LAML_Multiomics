@@ -1,0 +1,43 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+
+# IDE
+.vscode/
+.idea/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Raw and processed data
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Local analytical outputs
+reports/*
+!reports/.gitkeep
+
+results/tables/*
+!results/tables/.gitkeep
+
+results/figures/*
+!results/figures/.gitkeep
+
+# Logs and temporary files
+logs/
+*.log
+*.tmp
+*.bak
+
+# OS
+.DS_Store
+Thumbs.db

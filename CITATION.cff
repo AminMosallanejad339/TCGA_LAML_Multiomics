@@ -1,0 +1,30 @@
+﻿cff-version: 1.2.0
+message: >-
+  If you use this project, its analysis workflow, scripts, or derived results,
+  please cite it using the metadata below. For a version-specific citation,
+  use the DOI assigned by Zenodo after archival publication.
+title: "TCGA-LAML Multi-Omics Analysis Pipeline"
+authors:
+  - family-names: "Mosallanejad"
+    given-names: "Amin"
+type: software
+version: "0.1.0"
+abstract: >-
+  A reproducible computational bioinformatics project for exploratory
+  analysis of TCGA-LAML data, focusing on RNA-seq gene expression,
+  clinical data integration, and potential DNA methylation analysis.
+  The project aims to investigate molecular heterogeneity in acute
+  myeloid leukemia using computational analysis and visualization.
+keywords:
+  - bioinformatics
+  - TCGA-LAML
+  - acute myeloid leukemia
+  - AML
+  - RNA-seq
+  - multi-omics
+  - gene expression
+  - DNA methylation
+  - computational biology
+  - reproducible research
+  - Python
+license: MIT
